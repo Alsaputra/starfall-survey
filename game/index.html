@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfall Survey — The Veil Expanse</title>
+<style>
+  :root {
+    --teal: #57e6c9;
+    --gold: #f2c94c;
+    --coral: #ff7a5c;
+    --text: #e8eef4;
+    --muted: #93a3b5;
+    --panel: rgba(8, 16, 30, 0.72);
+    --edge: rgba(87, 230, 201, 0.35);
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070b16; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hidden { display: none !important; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  .panel {
+    position: absolute; background: var(--panel); border: 1px solid var(--edge);
+    border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(3px);
+  }
+  .mission { top: 14px; left: 14px; min-width: 218px; }
+  .mission .sector { font-size: 11px; letter-spacing: 0.18em; color: var(--muted); }
+  .mission .clock { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; font-weight: 700; line-height: 1.15; }
+  .mission .clock.low { color: var(--coral); }
+  .mission .data { margin-top: 2px; font-size: 13px; }
+  .mission .data .dots { color: var(--teal); letter-spacing: 0.12em; margin-left: 6px; }
+
+  .resources { top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; align-items: center; }
+  .gauge { display: flex; flex-direction: column; gap: 3px; }
+  .gauge .glabel { font-size: 10px; letter-spacing: 0.16em; color: var(--muted); }
+  .gauge .track { width: 130px; height: 8px; background: rgba(255,255,255,0.12); border-radius: 4px; overflow: hidden; }
+  .gauge .fill { height: 100%; border-radius: 4px; background: var(--teal); transition: width 0.15s linear; }
+  .gauge .fill.low { background: var(--coral); }
+  .gauge .gnum { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+  .stat { text-align: center; }
+  .stat .slabel { font-size: 10px; letter-spacing: 0.16em; color: var(--muted); }
+  .stat .snum { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; font-weight: 700; }
+  .stat.gold .snum { color: var(--gold); }
+  .stat.teal .snum { color: var(--teal); }
+
+  .logpanel { top: 14px; right: 14px; width: 300px; max-height: 46vh; overflow: hidden; }
+  .logpanel h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.18em; color: var(--muted); font-weight: 600; }
+  #log { margin: 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.45; }
+  #log li { padding: 4px 0; border-top: 1px solid rgba(255,255,255,0.07); }
+  #log li:first-child { border-top: 0; }
+  #log li.log-discovery { color: var(--teal); }
+  #log li.log-danger { color: var(--coral); }
+  #log li.log-pickup { color: var(--gold); }
+
+  #banner {
+    position: absolute; top: 84px; left: 50%; transform: translateX(-50%) translateY(-8px);
+    text-align: center; opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease;
+    background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 12px 26px;
+  }
+  #banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #banner-title { font-size: 22px; font-weight: 800; letter-spacing: 0.04em; color: var(--teal); }
+  #banner-sub { font-size: 13px; color: var(--text); margin-top: 3px; max-width: 520px; }
+
+  #hint {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--edge);
+    border-radius: 8px; padding: 6px 12px; white-space: nowrap;
+  }
+  #hint b { color: var(--text); font-weight: 600; }
+
+  .overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; background: rgba(4, 6, 13, 0.45); pointer-events: none; padding: 20px;
+  }
+  .overlay .kicker { font-size: 12px; letter-spacing: 0.32em; color: var(--teal); margin-bottom: 10px; }
+  .overlay h1 { margin: 0; font-size: 64px; line-height: 0.95; font-weight: 800; letter-spacing: 0.02em; }
+  .overlay h1 .thin { display: block; font-weight: 300; font-size: 30px; letter-spacing: 0.42em; color: var(--muted); margin-top: 8px; }
+  .overlay p { max-width: 560px; font-size: 15px; line-height: 1.6; color: var(--text); margin: 18px 0 0; }
+  .overlay .go { margin-top: 22px; font-size: 14px; letter-spacing: 0.14em; color: var(--gold); }
+  .overlay .score-big { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 52px; font-weight: 700; color: var(--gold); margin-top: 8px; }
+  .overlay .best { margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .overlay .keys { margin-top: 26px; font-size: 12.5px; color: var(--muted); line-height: 1.9; }
+  .overlay .keys b { color: var(--text); }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Starfall Survey: fly the survey skiff through the Veil Expanse, scan seven worlds and dock home"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div id="hud" class="hidden">
+  <div class="panel mission">
+    <div class="sector">VEIL EXPANSE — SURVEY</div>
+    <div class="clock" id="clock">T-05:00</div>
+    <div class="data">DATA <span id="data-count">0/7</span><span class="dots" id="data-dots">○○○○○○○</span></div>
+  </div>
+  <div class="panel resources">
+    <div class="gauge"><span class="glabel">FUEL</span><div class="track"><div class="fill" id="fuel-bar" style="width:100%"></div></div><span class="gnum" id="fuel-num">100</span></div>
+    <div class="gauge"><span class="glabel">HULL</span><div class="track"><div class="fill" id="hull-bar" style="width:100%"></div></div><span class="gnum" id="hull-num">100</span></div>
+    <div class="stat gold"><div class="slabel">HELIUM-3</div><div class="snum" id="he3-num">0</div></div>
+    <div class="stat teal"><div class="slabel">XENO</div><div class="snum" id="xeno-num">0</div></div>
+    <div class="stat"><div class="slabel">SCORE</div><div class="snum" id="score-num">0</div></div>
+  </div>
+  <div class="panel logpanel"><h2>DISCOVERY LOG</h2><ul id="log"></ul></div>
+  <div id="banner"><div id="banner-title"></div><div id="banner-sub"></div></div>
+  <div id="hint"><b>← →</b> steer &nbsp; <b>↑</b> thrust &nbsp; <b>↓</b> brake &nbsp; <b>E</b> scan &nbsp; <b>P</b> pause &nbsp; <b>M</b> mute</div>
+</div>
+
+<div class="overlay" id="overlay-title">
+  <div class="kicker">A SURVEY OF THE VEIL EXPANSE</div>
+  <h1>STARFALL<br>SURVEY<span class="thin">SEVEN WORLDS · ONE SHIP</span></h1>
+  <p>Fly the skiff <b>Kestrel</b> through the Veil Expanse. Scan all seven worlds, gather
+  helium-3 and xenocrystals, and dock at Waystation Halcyon before the mission clock
+  runs out. Thrust burns fuel — surveyed worlds pay it back. Mind the asteroids.</p>
+  <div class="go">PRESS SPACE OR CLICK TO LAUNCH</div>
+  <div class="keys"><b>← →</b> steer &nbsp;·&nbsp; <b>↑</b> thrust &nbsp;·&nbsp; <b>↓</b> brake &nbsp;·&nbsp; <b>E</b> hold to scan &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>M</b> mute</div>
+</div>
+
+<div class="overlay hidden" id="overlay-paused">
+  <div class="kicker">PAUSED</div>
+  <h1>HELD<br>POSITION</h1>
+  <p>The Kestrel holds her course while you catch your breath.</p>
+  <div class="go">PRESS P OR SPACE TO RESUME</div>
+</div>
+
+<div class="overlay hidden" id="overlay-over">
+  <div class="kicker">MISSION FAILED</div>
+  <h1>SIGNAL<br>LOST</h1>
+  <p id="over-reason"></p>
+  <div class="score-big" id="over-score">0</div>
+  <div class="best">BEST <span id="over-best">0</span></div>
+  <div class="go">PRESS SPACE OR CLICK TO FLY AGAIN</div>
+</div>
+
+<div class="overlay hidden" id="overlay-complete">
+  <div class="kicker">SURVEY COMPLETE</div>
+  <h1>THE VEIL<br>IS MAPPED</h1>
+  <p id="win-detail"></p>
+  <div class="score-big" id="win-score">0</div>
+  <div class="best">BEST <span id="win-best">0</span></div>
+  <div class="go">PRESS SPACE OR CLICK TO SURVEY AGAIN</div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
