@@ -1,5 +1,10 @@
 # Starfall Survey — The Veil Expanse
 
+[![make.fun](https://make.fun/badge/best-space-exploration-game-20261204-1200/svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/Alsaputra/starfall-survey/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+
+Entry for the [Make the best space exploration game bounty](https://make.fun/bounty/best-space-exploration-game-20261204-1200) on make.fun.
+
 A complete, original space exploration game for the make.fun
 "Make the best space exploration game" bounty. It plays offline in a desktop
 browser from its own static files: no network request, no library, no build step.
